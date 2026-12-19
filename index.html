@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Garden</title>
+<style>
+:root{--bg:#0d1a14;--p:#16291f;--p2:#1d372a;--ln:#2a4a39;--tx:#e8f3ec;--mu:#8fae9c;--ac:#f2b84b;--gr:#3fbf7f;--bl:#4aa8e8;--rd:#e0545c}
+*{box-sizing:border-box;margin:0}body{font:14px/1.4 "Trebuchet MS",system-ui,sans-serif;background:radial-gradient(1200px 500px at 50% -10%,#1b3a2a,var(--bg));color:var(--tx);min-height:100vh;padding-bottom:74px}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:#0d1a14ee;border-bottom:1px solid var(--ln)}
+header b{font-size:17px;letter-spacing:.3px}.pill{background:var(--p2);border-radius:99px;padding:5px 12px;font-weight:700}
+main{max-width:920px;margin:auto;padding:12px}h3{margin:16px 0 8px;font-size:15px}small{color:var(--mu)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ban{flex-direction:row;align-items:center;gap:12px;margin-bottom:8px}.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{background:var(--gr);color:#06210f;border:0;border-radius:9px;padding:7px 10px;font:inherit;font-weight:700;cursor:pointer;transition:transform .08s}
+button:active{transform:scale(.95)}button:disabled{opacity:.35;cursor:default}
+button.d{background:var(--p2);color:var(--tx)}button.b{background:var(--bl)}button.y{background:var(--ac)}
+.bar{height:7px;background:#08120d;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gr);transition:width 1.5s linear}.bar.w i{background:var(--bl)}
+.ic{font-size:24px;border-radius:10px;padding:1px 6px;background:#08120d;border:2px solid}
+.q0{border-color:#8b95a7}.q1{border-color:#4ade80}.q2{border-color:#60a5fa}.q3{border-color:#c084fc}.q4{border-color:#fbbf24;box-shadow:0 0 10px #fbbf2466}
+.fn{cursor:pointer;color:var(--mu);font-size:12px}.so{color:var(--rd);font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0d1a14;border-top:1px solid var(--ln);z-index:5}
+nav button{flex:1;border-radius:0;background:none;color:var(--mu);padding:9px 2px;font-size:12px}nav button.on{color:var(--ac);background:var(--p)}
+input{background:#08120d;border:1px solid var(--ln);border-radius:9px;color:var(--tx);padding:8px 10px;font:inherit;flex:1;min-width:0}
+.chat{background:#08120d;border-radius:10px;padding:8px;max-height:200px;overflow:auto;margin-bottom:6px}
+#t{position:fixed;top:58px;left:50%;transform:translate(-50%,-20px);background:var(--p2);border:1px solid var(--ln);padding:8px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.2s;z-index:9}
+#t.on{opacity:1;transform:translate(-50%,0)}#t.e{background:#4a1d22;border-color:var(--rd)}
+#md{position:fixed;inset:0;background:#000a;z-index:8;display:flex;align-items:center;justify-content:center;padding:16px}#md[hidden]{display:none}
+.mb{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:14px;max-width:420px;width:100%;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+#lg{max-width:340px;margin:12vh auto;padding:20px;display:flex;flex-direction:column;gap:10px;text-align:center}#lg h1{font-size:30px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<form id=lg class=card><h1>🌿 Garden</h1><small>Grow, trade and outlast luck. New name = new farm.</small><input id=ln placeholder="Your name" maxlength=14 autocomplete=username><input id=lp type=password placeholder="PIN / password" autocomplete=current-password><button class=y>Enter garden</button><small id=le style="color:var(--rd)"></small></form>
+<div id=gm hidden><header><b>🌿 Garden</b><span id=tm class=pill>--</span><span id=co class=pill></span></header><main id=c></main><nav id=nv></nav></div>
+<div id=md hidden></div><div id=t></div>
+<script>
+let U=JSON.parse(localStorage.u||'null'),D,K={},LB=[],CH=[],V,vis,tab='farm',lastH='',skew=0;
+const $=s=>document.querySelector(s),E={f:'🍓',v:'🥕',x:'🌸'},rar=i=>i<12?0:i<25?1:i<37?2:i<45?3:4;
+const TABS=[['farm','🌱','Farm'],['shop','🛒','Shop'],['barn','📦','Barn'],['man','🧙','Barnaby'],['fr','👥','Friends']];
+const IT=[['water','💧','Water can',4],['fert','🧪','Fertilizer: 25% faster, better luck',40],['mega','⚡','Mega fertilizer: 50% faster',150],['irr','🚿','Irrigation: field holds water 3x longer',500]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const ic=id=>`<span class="ic q${rar(K[id].i)}">${E[K[id].t]}</span>`;
+const B=(o,t,c='',x='')=>`<button class="${c}" data-o='${JSON.stringify(o)}' ${x}>${t}</button>`;
+let tt;function toast(m,e){const t=$('#t');t.textContent=m;t.className=e?'e on':'on';clearTimeout(tt);tt=setTimeout(()=>t.className='',2200)}
+async function go(o){try{const r=await fetch('/',{method:'POST',body:JSON.stringify({...U,...o})});hd(await r.json(),o)}catch{toast('Server unreachable',1)}}
+function hd(j,o){if(j.e)toast(j.e,1);if(j.m)toast(j.m);
+ if(!j.me){if(o.a=='login'){$('#le').textContent=j.e||'';localStorage.removeItem('u')}return}
+ if(j.crops)j.crops.forEach(c=>K[c.id]=c);if(!K.f0)return;
+ if(o.a=='login'){localStorage.u=JSON.stringify(U);$('#lg').hidden=true;$('#gm').hidden=false}
+ skew=j.now-Date.now();D=j.me;LB=j.lb;CH=j.chat;V=j.visit||null;if(!V)vis=null;render()}
+$('#lg').onsubmit=e=>{e.preventDefault();U={name:$('#ln').value.trim(),pin:$('#lp').value};go({a:'login'})};
+if(U)go({a:'login'});else $('#lg').hidden=false;
+setInterval(()=>{if(D)go(vis?{a:'visit',name:vis}:{a:'sync'})},2000);
+setInterval(()=>{if(!D)return;const s=Math.max(0,Math.ceil((D.shop.at-Date.now()-skew)/1000));$('#tm').textContent='🔄 Shop '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},1000);
+
+function farm(){const F=V?V.fields:D.fields,I=D.inv.i;
+ return `<div class=grid>`+F.map((f,i)=>{const c=K[f.crop];let s='';
+  if(!f.st)s=V?'<small>Empty</small>':B({pick:i},'🌱 Plant');
+  else{s=`<div class=row>${ic(f.crop)}<b>${c.n}</b></div>`;
+   if(f.st==1)s+=`<div class=bar><i style="width:${f.pct*100}%"></i></div><div class="bar w"><i style="width:${f.wet*100}%"></i></div><small>${f.wet?'💧 watered':'⚠️ thirsty!'} ${f.fert?'🧪':''}${f.irr?'🚿':''}</small>`;
+   else s+=f.st==2?'<small>✅ Ready to harvest</small>':'<small>💀 Withered</small>';
+   if(V){if(f.st==1&&!f.wet)s+=B({a:'help',name:V.name,f:i},'💧 Water for them','b')}
+   else if(f.st==1)s+=`<div class=row>${B({a:'water',f:i},'💧','b',I.water?'':'disabled')}${!f.fert&&I.fert?B({a:'fert',f:i,k:'fert'},'🧪','y'):''}${f.fert<2&&I.mega?B({a:'fert',f:i,k:'mega'},'⚡','y'):''}${!f.irr&&I.irr?B({a:'irr',f:i},'🚿','d'):''}</div>`;
+   else if(f.st==2)s+=B({a:'harvest',f:i},'🧺 Harvest','y');else s+=B({a:'clear',f:i},'Clear','d')}
+  return `<div class=card>${V?`<div class=fn>${esc(f.name)}</div>`:`<div class=fn data-ren=${i}>✏️ ${esc(f.name)}</div>`}${s}</div>`}).join('')+`</div>`+
+ (V?'':`<div class=row style="margin-top:12px"><small>${D.fields.length}/12 fields</small>${D.upc?B({a:'upg'},'➕ New field 🪙'+D.upc,'y',D.coins<D.upc?'disabled':''):''}</div>`)}
+function shop(){const S=D.shop;
+ const seed=(o,pr)=>Object.entries(o).sort((a,b)=>K[a[0]].cost*a[1].m-K[b[0]].cost*b[1].m).map(([id,s])=>{const p=Math.round(K[id].cost*s.m);return `<div class=card>${ic(id)}<b>${K[id].n}</b><small>🪙${p} · ${s.q?s.q+' left':'<span class=so>SOLD OUT</span>'}</small><small>grows ${K[id].grow}s · sells ~${K[id].sell}</small>${B({a:'buy',id,pr:pr?1:0},'Buy','',s.q&&D.coins>=p?'':'disabled')}</div>`}).join('')||'<small>Nothing today. Wait for the refresh.</small>';
+ return `<h3>Essentials</h3><div class=grid>${IT.map(([k,e,n,p])=>`<div class=card><div style="font-size:26px">${e}</div><b>${n.split(':')[0]}</b><small>${n.split(':')[1]||''} · own ${D.inv.i[k]||0}</small><div class=row>${B({a:'item',k,n:1},'🪙'+p,'',D.coins<p?'disabled':'')}${B({a:'item',k,n:5},'x5','d',D.coins<p*5?'disabled':'')}</div></div>`).join('')}</div>
+ <h3>Seed stall <small>sell prices ×${S.mkt} right now</small></h3><div class=grid>${seed(S.r)}</div>
+ <h3>⭐ Barnaby's rare seeds</h3>${D.lvl?`<div class=grid>${seed(S.pr,1)}</div>`:'<small>🔒 Give crops to Barnaby to unlock.</small>'}`}
+function barn(){const {s,c,i}=D.inv,m=D.shop.mkt,cs=Object.entries(c).filter(v=>v[1]>0),ss=Object.entries(s).filter(v=>v[1]>0);
+ return `<h3>Harvest <small>market ×${m}</small></h3>`+(cs.length?`<div class=grid>${cs.map(([id,n])=>`<div class=card>${ic(id)}<b>${K[id].n} ×${n}</b><small>🪙${Math.round(K[id].sell*m)} each</small>${B({a:'sell',id},'Sell','y')}</div>`).join('')}</div><div style="margin-top:8px">${B({a:'sell'},'Sell everything','y')}</div>`:'<small>No harvest yet.</small>')+
+ `<h3>Seeds</h3>`+(ss.length?`<div class=row>${ss.map(([id,n])=>`<span class=pill>${E[K[id].t]} ${K[id].n} ×${n}</span>`).join('')}</div>`:'<small>No seeds. Visit the shop.</small>')+
+ `<h3>Supplies</h3><div class=row>${IT.map(([k,e])=>`<span class=pill>${e} ${i[k]||0}</span>`).join('')}</div><h3>Stats</h3><small>${D.st.h} harvests · ${D.st.e} coins earned</small>`}
+function man(){const cs=Object.entries(D.inv.c).filter(v=>v[1]>0);
+ return `<div class="card ban"><div style="font-size:52px">🧙‍♂️</div><div><b>Old Barnaby</b><br><small>"Bring me your best harvest and I'll show you what's in my cellar."</small><br>Favor ${D.favor}${D.next?' / '+D.next:' (max)'} · level ${D.lvl}/3</div></div>`+(D.next?`<div class=bar><i style="width:${Math.min(100,D.favor/D.next*100)}%"></i></div>`:'')+
+ `<small>Favor equals the crop's base sell value. Higher levels unlock rarer seeds.</small><h3>Give crops</h3>`+(cs.length?`<div class=grid>${cs.map(([id,n])=>`<div class=card>${ic(id)}<b>${K[id].n} ×${n}</b><small>+${K[id].sell} favor each</small><div class=row>${B({a:'give',id,n:1},'Give 1','y')}${B({a:'give',id,n:999},'All','d')}</div></div>`).join('')}</div>`:'<small>You have no crops to give.</small>')}
+function fr(){return `<div class=row><input id=fn placeholder="Add friend by exact name" maxlength=14>${B({addf:1},'Add')}</div>`+
+ D.reqs.map(n=>`<div class="card ban"><b>${esc(n)}</b> wants to be friends ${B({a:'accept',name:n},'Accept')}</div>`).join('')+
+ `<h3>Friends</h3>`+(D.friends.length?D.friends.map(f=>`<div class="card ban"><span>${f.on?'🟢':'⚪'}</span><b style="flex:1">${esc(f.n)}</b>${B({visit:f.n},'Visit farm','b')}${B({gift:f.n},'🎁 Gift','y')}</div>`).join('<div style=height:6px></div>'):'<small>No friends yet. Ask your team to sign up, then add them.</small>')+
+ `<h3>🏆 Top earners</h3>`+LB.map((x,i)=>`<div class=row><span class=pill>${i+1}</span><b>${esc(x.n)}</b><small>🪙${x.e} earned · ${x.h} harvests</small></div>`).join('')+
+ `<h3>💬 Team chat</h3><div class=chat>${CH.map(m=>`<div><b>${esc(m.n)}</b> ${esc(m.m)}</div>`).join('')||'<small>Say hi</small>'}</div><div class=row><input id=cm maxlength=120 placeholder="Message">${B({chat:1},'Send')}</div>`}
+function render(){$('#co').textContent='🪙 '+D.coins.toLocaleString();
+ $('#nv').innerHTML=TABS.map(t=>`<button class="${t[0]==tab?'on':''}" data-tab=${t[0]}>${t[1]}<br>${t[2]}</button>`).join('');
+ const h=(V?`<div class="card ban">👀 Visiting <b>${esc(V.name)}</b> (🪙${V.coins}) ${B({leave:1},'Back home','d')}</div>`:'')+({farm,shop,barn,man,fr})[tab]();
+ if(h===lastH)return;lastH=h;const sv={},a=document.activeElement&&document.activeElement.id;
+ document.querySelectorAll('#c input').forEach(x=>sv[x.id]=x.value);$('#c').innerHTML=h;
+ for(const k in sv){const e=$('#'+k);if(e)e.value=sv[k]}if(a&&$('#'+a))$('#'+a).focus()}
+const modal=h=>{$('#md').innerHTML=`<div class=mb>${h}${B({close:1},'Close','d')}</div>`;$('#md').hidden=false};
+document.addEventListener('click',e=>{
+ if(e.target.id=='md')return $('#md').hidden=true;
+ const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;lastH='';return render()}
+ const r=e.target.closest('[data-ren]');if(r){const n=prompt('Name this field:');if(n)go({a:'ren',f:+r.dataset.ren,name:n});return}
+ const b=e.target.closest('[data-o]');if(!b)return;const o=JSON.parse(b.dataset.o);$('#md').hidden=true;
+ if(o.close)return;lastH='';
+ if(o.pick!=null){const s=Object.entries(D.inv.s).filter(v=>v[1]>0);return modal('<b>Choose a seed</b>'+(s.length?s.map(([id,n])=>B({a:'plant',f:o.pick,id},`${E[K[id].t]} ${K[id].n} ×${n}`,'d')).join(''):'<small>No seeds. Buy some in the shop.</small>'))}
+ if(o.addf)return go({a:'friend',name:$('#fn').value.trim()});
+ if(o.chat){const v=$('#cm').value;$('#cm').value='';return go({a:'chat',m:v})}
+ if(o.visit){vis=o.visit;tab='farm';return go({a:'visit',name:vis})}
+ if(o.leave){vis=V=null;return render()}
+ if(o.gift){const L=[];for(const k of['c','s','i'])for(const id in D.inv[k])if(D.inv[k][id]>0)L.push(B({a:'gift',name:o.gift,k,id,n:1},(K[id]?E[K[id].t]+' '+K[id].n:id)+' ×'+D.inv[k][id],'d'));
+  return modal(`<b>Gift to ${esc(o.gift)}</b> <small>(1 each tap)</small>`+(L.join('')||'<small>Nothing to gift.</small>'))}
+ go(o)});
+</script></body></html>
