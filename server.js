@@ -21,9 +21,9 @@ function roll(p){const q=Math.random,lk=.8+q()*.5,l=lvl(p),r={},pr={};
   if(c.i<PREM){if(q()<(c.i<8?.85:Math.max(.05,.75-c.i*.018))*lk)r[c.id]={q:q()<.15?0:1+(q()*(c.i<10?6:3)|0),m:+(.85+q()*.4).toFixed(2)}}
   else if(c.i<PL[l]&&q()<.4*lk)pr[c.id]={q:q()<.2?0:1+(q()*2|0),m:+(.9+q()*.4).toFixed(2)}}
  p.shop={r,pr,at:Date.now()+180000,mkt:+(.75+q()*.6).toFixed(2)}}
-function newP(name,pin){const p={name,pin,coins:60,fields:[...Array(6)].map((_,i)=>({name:'Field '+(i+1),st:0})),inv:{s:{f0:3,v0:3},c:{},i:{water:4,fert:0,mega:0,irr:0}},favor:0,friends:[],reqs:[],seen:0,hcd:0,st:{h:0,e:0}};roll(p);return p}
+function newP(name,pin){const p={name,pin,slot:Object.keys(DB.players).length%12,coins:60,fields:[...Array(6)].map((_,i)=>({name:'Field '+(i+1),st:0})),inv:{s:{f0:3,v0:3},c:{},i:{water:4,fert:0,mega:0,irr:0}},favor:0,friends:[],reqs:[],seen:0,hcd:0,st:{h:0,e:0}};roll(p);return p}
 const need=f=>C[f.crop].grow*1000*(f.fert==2?.5:f.fert==1?.75:1);
-function adv(p,t){for(const f of p.fields){if(f.st!==1)continue;const dt=t-f.last;f.last=t;
+function adv(p,t){for(const f of p.fields){if(f.st!==1)continue;const dt=t-f.last;if(rainAt(t)&&dt<10000)f.wetUntil=Math.max(f.wetUntil,t+60000);f.last=t;
  const wet=Math.max(0,Math.min(dt,f.wetUntil-(t-dt)));f.grown+=wet;
  if(f.grown>=need(f)){f.st=2;continue}
  if(dt-wet>0)f.dry+=dt-wet;else f.dry=0;
@@ -31,6 +31,8 @@ function adv(p,t){for(const f of p.fields){if(f.st!==1)continue;const dt=t-f.las
 const fv=f=>({name:f.name,st:f.st,crop:f.crop,pct:f.st==1?Math.min(1,f.grown/need(f)):f.st==2?1:0,wet:f.st==1?Math.max(0,Math.min(1,(f.wetUntil-Date.now())/cap(f))):0,fert:f.fert|0,irr:f.irr|0});
 const fr=(p,n)=>p.friends.includes(n)?DB.players[n]:null;
 const add=(o,k,n)=>o[k]=(o[k]||0)+n;
+const rainAt=t=>{const b=Math.floor(t/300000);let x=Math.sin(b*12.9898)*43758.5453;x-=Math.floor(x);return x<.3};
+const POS={},slot=o=>o.slot==null?(o.slot=Object.keys(DB.players).indexOf(o.name)%12):o.slot;
 
 const A={
 sync(){},
@@ -46,6 +48,7 @@ harvest(p,b){const f=p.fields[b.f];if(!f||f.st!==2)return'!Not ready';const c=C[
  const n=r<.1-.03*q?0:r>.97?4:r>.8-.05*q?2:1;f.st=0;f.crop=null;
  if(!n)return'!Blight! The '+c.n+' crop was ruined';add(p.inv.c,c.id,n);p.st.h++;return`Harvested ${n}x ${c.n}`+(n>1?' 🎉':'')},
 clear(p,b){const f=p.fields[b.f];if(!f||f.st!==3)return'!?';f.st=0;f.crop=null;return'Field cleared'},
+look(p,b){p.look={c:Math.max(0,Math.min(7,b.c|0)),h:Math.max(0,Math.min(4,b.h|0))};return'Outfit saved'},
 sell(p,b){let t=0;for(const id in p.inv.c){if(b.id&&b.id!=id)continue;t+=Math.round(C[id].sell*p.shop.mkt)*p.inv.c[id];delete p.inv.c[id]}if(!t)return'!Nothing to sell';p.coins+=t;p.st.e+=t;return'Sold for '+t+' coins'},
 give(p,b){const c=C[b.id],n=Math.min(p.inv.c[b.id]||0,Math.max(1,b.n|0));if(!c||!n)return'!Nothing to give';p.inv.c[b.id]-=n;if(!p.inv.c[b.id])delete p.inv.c[b.id];const o=lvl(p);p.favor+=c.sell*n;
  if(lvl(p)>o){roll(p);return'Barnaby is impressed! Rare seed level '+lvl(p)+' unlocked!'}return`Barnaby smiles (+${c.sell*n} favor)`},
@@ -65,12 +68,13 @@ const srv=http.createServer((rq,rs)=>{
    if(!/^\w{2,14}$/.test(nm))throw'Name: 2-14 letters/numbers';if(pin.length<3)throw'PIN needs 3+ characters';
    let p=DB.players[nm];if(!p){if(b.a!='login')throw'Please log in';p=DB.players[nm]=newP(nm,pin)}
    if(p.pin!==pin)throw'Wrong PIN';
+   if(b.a=='pos'){p.seen=Date.now();POS[nm]={x:+b.x||0,z:+b.z||0,r:+b.r||0,t:p.seen};out.pos=Object.entries(POS).filter(([k,v])=>k!=nm&&p.seen-v.t<6000).map(([k,v])=>({n:k,x:v.x,z:v.z,r:v.r,l:(DB.players[k]||{}).look||null}));rs.writeHead(200,{'Content-Type':'application/json'});return rs.end(JSON.stringify(out))}
    const t=Date.now();p.seen=t;adv(p,t);if(t>=p.shop.at)roll(p);
    const f=A[b.a];let m=f?f(p,b,out):'';adv(p,Date.now());
    if(p.coins<8&&!any(p.inv.s)&&!any(p.inv.c)&&!p.fields.some(f=>f.st==1||f.st==2)){p.coins+=15;m='A traveler tipped you 15 coins'}
    if(m&&m[0]=='!')out.e=m.slice(1);else if(m)out.m=m;
-   out.me={name:p.name,coins:p.coins,fields:p.fields.map(fv),inv:p.inv,shop:p.shop,favor:p.favor,lvl:lvl(p),next:TH[lvl(p)]||0,upc:p.fields.length<12?upc(p):0,st:p.st,reqs:p.reqs,friends:p.friends.map(n=>({n,on:t-DB.players[n].seen<8000}))};
-   out.chat=DB.chat.slice(-30);out.now=t;
+   out.me={name:p.name,slot:slot(p),look:p.look||null,coins:p.coins,fields:p.fields.map(fv),inv:p.inv,shop:p.shop,favor:p.favor,lvl:lvl(p),next:TH[lvl(p)]||0,upc:p.fields.length<12?upc(p):0,st:p.st,reqs:p.reqs,friends:p.friends.map(n=>({n,on:t-DB.players[n].seen<8000}))};
+   out.chat=DB.chat.slice(-30);out.now=t;out.others=Object.values(DB.players).filter(o=>o!==p).map(o=>{adv(o,t);return{n:o.name,slot:slot(o),fr:p.friends.includes(o.name),f:o.fields.map(fv)}});
    out.lb=Object.values(DB.players).sort((a,b)=>b.st.e-a.st.e).slice(0,10).map(x=>({n:x.name,e:x.st.e,h:x.st.h}));
    if(b.a=='login')out.crops=CROPS;dirty=1}
   catch(e){out.e=typeof e=='string'?e:'Server error';if(typeof e!='string')console.error(e)}
